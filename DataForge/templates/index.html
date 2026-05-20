@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>DataForge — AI Dataset Generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0a0c0f;
+    --bg2: #0f1217;
+    --bg3: #161b22;
+    --border: #21262d;
+    --border2: #2d333b;
+    --accent: #00d4aa;
+    --accent2: #0052ff;
+    --accent3: #ff6b35;
+    --text: #e6edf3;
+    --text2: #8b949e;
+    --text3: #484f58;
+    --pos: #3fb950;
+    --neg: #f85149;
+    --neu: #79c0ff;
+    --card-glow: rgba(0,212,170,0.05);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── GRID BACKGROUND ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,170,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,170,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── HEADER ── */
+  header {
+    position: relative;
+    z-index: 10;
+    padding: 2rem 3rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: linear-gradient(180deg, rgba(0,212,170,0.04) 0%, transparent 100%);
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .logo-icon {
+    width: 40px; height: 40px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    animation: pulse-glow 3s ease-in-out infinite;
+  }
+
+  @keyframes pulse-glow {
+    0%, 100% { box-shadow: 0 0 20px rgba(0,212,170,0.3); }
+    50% { box-shadow: 0 0 40px rgba(0,212,170,0.6); }
+  }
+
+  .logo-text h1 {
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    background: linear-gradient(135deg, var(--accent), #79c0ff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .logo-text p {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--text3);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+
+  .header-badge {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    padding: 0.3rem 0.8rem;
+    border-radius: 2px;
+    letter-spacing: 0.1em;
+    animation: badge-blink 4s ease-in-out infinite;
+  }
+
+  @keyframes badge-blink {
+    0%, 90%, 100% { opacity: 1; }
+    95% { opacity: 0.4; }
+  }
+
+  /* ── MAIN LAYOUT ── */
+  main {
+    position: relative;
+    z-index: 1;
+    max-width: 1300px;
+    margin: 0 auto;
+    padding: 3rem 2rem;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+  }
+
+  /* ── PANEL ── */
+  .panel {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 2rem;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.3s;
+  }
+
+  .panel::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .panel:hover::before { opacity: 1; }
+  .panel:hover { border-color: var(--border2); }
+
+  .panel-title {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .panel-title::before {
+    content: '';
+    display: inline-block;
+    width: 6px; height: 6px;
+    background: var(--accent);
+    border-radius: 50%;
+  }
+
+  /* ── FORM ELEMENTS ── */
+  .field { margin-bottom: 1.5rem; }
+
+  label {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text2);
+    margin-bottom: 0.5rem;
+    letter-spacing: 0.05em;
+  }
+
+  .topic-wrapper {
+    position: relative;
+  }
+
+  textarea#topic {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem;
+    padding: 0.85rem 1rem;
+    border-radius: 4px;
+    resize: vertical;
+    min-height: 80px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    outline: none;
+  }
+
+  textarea#topic::placeholder { color: var(--text3); }
+
+  textarea#topic:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(0,212,170,0.1);
+  }
+
+  .ai-badge {
+    position: absolute;
+    top: 0.5rem; right: 0.5rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.55rem;
+    background: rgba(0,212,170,0.1);
+    color: var(--accent);
+    padding: 0.2rem 0.5rem;
+    border-radius: 2px;
+    letter-spacing: 0.1em;
+  }
+
+  .topic-hint {
+    margin-top: 0.5rem;
+    font-size: 0.7rem;
+    color: var(--text3);
+    font-family: 'Space Mono', monospace;
+  }
+
+  .topic-hint span {
+    color: var(--accent);
+    cursor: pointer;
+    border-bottom: 1px dashed var(--accent);
+  }
+
+  /* ── SIZE PRESETS ── */
+  .size-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0.5rem;
+  }
+
+  .size-btn {
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    color: var(--text2);
+    padding: 0.7rem 0.3rem;
+    border-radius: 4px;
+    cursor: pointer;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.6rem;
+    text-align: center;
+    transition: all 0.2s;
+    line-height: 1.4;
+  }
+
+  .size-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .size-btn.active {
+    background: rgba(0,212,170,0.08);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .size-btn .size-label { font-size: 0.75rem; font-weight: 700; display: block; margin-bottom: 0.2rem; }
+  .size-btn .size-est { color: var(--text3); font-size: 0.55rem; }
+  .size-btn.active .size-est { color: var(--accent); opacity: 0.7; }
+
+  /* ── CLUSTER SLIDER ── */
+  input[type=range] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 2px;
+    background: var(--border2);
+    border-radius: 2px;
+    outline: none;
+    margin: 0.5rem 0;
+  }
+
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px; height: 14px;
+    background: var(--accent);
+    border-radius: 50%;
+    cursor: pointer;
+    box-shadow: 0 0 8px rgba(0,212,170,0.5);
+  }
+
+  .slider-labels {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--text3);
+  }
+
+  .cluster-val {
+    font-family: 'Space Mono', monospace;
+    font-size: 1.2rem;
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  /* ── RUN BUTTON ── */
+  .run-btn {
+    width: 100%;
+    background: linear-gradient(135deg, var(--accent), #00b894);
+    color: #0a0c0f;
+    border: none;
+    padding: 1rem 2rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+    margin-top: 0.5rem;
+  }
+
+  .run-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.1), transparent);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .run-btn:hover:not(:disabled)::before { opacity: 1; }
+
+  .run-btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 30px rgba(0,212,170,0.3);
+  }
+
+  .run-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  /* ── TERMINAL / LOG PANEL ── */
+  .terminal {
+    background: #090c10;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 0;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.72rem;
+    height: 320px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .terminal-bar {
+    background: var(--bg3);
+    border-bottom: 1px solid var(--border);
+    padding: 0.6rem 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .t-dot { width: 8px; height: 8px; border-radius: 50%; }
+  .t-dot.red { background: var(--neg); }
+  .t-dot.yellow { background: #f0c000; }
+  .t-dot.green { background: var(--pos); }
+
+  .terminal-label {
+    font-size: 0.6rem;
+    color: var(--text3);
+    letter-spacing: 0.1em;
+    margin-left: auto;
+  }
+
+  .terminal-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 1rem;
+    scroll-behavior: smooth;
+  }
+
+  .terminal-body::-webkit-scrollbar { width: 4px; }
+  .terminal-body::-webkit-scrollbar-track { background: transparent; }
+  .terminal-body::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  .log-line {
+    padding: 0.08rem 0;
+    line-height: 1.6;
+    animation: log-appear 0.2s ease;
+    color: var(--text2);
+  }
+
+  .log-line.success { color: var(--pos); }
+  .log-line.error { color: var(--neg); }
+  .log-line.info { color: var(--neu); }
+  .log-line.accent { color: var(--accent); }
+  .log-line.header { color: var(--text); font-weight: 700; }
+
+  @keyframes log-appear {
+    from { opacity: 0; transform: translateX(-6px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  .log-ts { color: var(--text3); margin-right: 0.5rem; }
+
+  .cursor {
+    display: inline-block;
+    width: 7px; height: 13px;
+    background: var(--accent);
+    margin-left: 4px;
+    animation: blink 1s step-end infinite;
+    vertical-align: middle;
+  }
+
+  @keyframes blink {
+    50% { opacity: 0; }
+  }
+
+  /* ── PROGRESS BAR ── */
+  .progress-wrap {
+    margin-top: 1.5rem;
+  }
+
+  .progress-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.5rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+  }
+
+  .progress-label { color: var(--text2); }
+  .progress-pct { color: var(--accent); }
+
+  .progress-track {
+    height: 3px;
+    background: var(--border2);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), #79c0ff);
+    border-radius: 2px;
+    width: 0%;
+    transition: width 0.5s ease;
+    position: relative;
+  }
+
+  .progress-fill::after {
+    content: '';
+    position: absolute;
+    right: 0; top: 0; bottom: 0;
+    width: 30px;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4));
+    animation: shimmer 1.5s ease-in-out infinite;
+  }
+
+  @keyframes shimmer {
+    0% { opacity: 0; }
+    50% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+
+  /* ── STATS PANEL ── */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    margin-top: 1rem;
+  }
+
+  .stat-card {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1rem;
+    text-align: center;
+    transition: border-color 0.2s;
+  }
+
+  .stat-card:hover { border-color: var(--border2); }
+
+  .stat-val {
+    font-family: 'Space Mono', monospace;
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--accent);
+    display: block;
+  }
+
+  .stat-lbl {
+    font-size: 0.65rem;
+    color: var(--text3);
+    margin-top: 0.3rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /* ── SENTIMENT BAR ── */
+  .sentiment-bar {
+    display: flex;
+    height: 8px;
+    border-radius: 4px;
+    overflow: hidden;
+    margin-top: 1rem;
+    gap: 2px;
+  }
+
+  .s-pos { background: var(--pos); transition: flex 0.8s ease; }
+  .s-neg { background: var(--neg); transition: flex 0.8s ease; }
+  .s-neu { background: var(--neu); transition: flex 0.8s ease; }
+
+  .sentiment-labels {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 0.5rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.6rem;
+  }
+
+  .s-lbl-pos { color: var(--pos); }
+  .s-lbl-neg { color: var(--neg); }
+  .s-lbl-neu { color: var(--neu); }
+
+  /* ── DOWNLOAD BUTTON ── */
+  .dl-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    width: 100%;
+    background: transparent;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    padding: 0.85rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    border-radius: 4px;
+    margin-top: 1.5rem;
+    text-decoration: none;
+    transition: all 0.2s;
+    text-transform: uppercase;
+  }
+
+  .dl-btn:hover {
+    background: rgba(0,212,170,0.08);
+    box-shadow: 0 0 20px rgba(0,212,170,0.15);
+  }
+
+  .dl-btn .dl-size {
+    font-size: 0.6rem;
+    color: var(--text3);
+  }
+
+  /* ── TOP DOMAINS ── */
+  .domain-list { margin-top: 1rem; }
+
+  .domain-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.4rem 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.75rem;
+  }
+
+  .domain-name { color: var(--text2); flex: 1; font-family: 'Space Mono', monospace; font-size: 0.65rem; }
+  .domain-count { color: var(--accent); font-family: 'Space Mono', monospace; font-size: 0.65rem; }
+
+  .domain-bar-wrap { flex: 2; height: 3px; background: var(--border2); border-radius: 2px; }
+  .domain-bar-fill { height: 100%; background: var(--accent2); border-radius: 2px; }
+
+  /* ── STATUS INDICATOR ── */
+  .status-dot {
+    display: inline-block;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--text3);
+    margin-right: 0.5rem;
+  }
+
+  .status-dot.running {
+    background: var(--accent);
+    animation: pulse-ring 1.5s ease-in-out infinite;
+  }
+
+  .status-dot.done { background: var(--pos); }
+  .status-dot.error { background: var(--neg); }
+
+  @keyframes pulse-ring {
+    0% { box-shadow: 0 0 0 0 rgba(0,212,170,0.6); }
+    70% { box-shadow: 0 0 0 6px rgba(0,212,170,0); }
+    100% { box-shadow: 0 0 0 0 rgba(0,212,170,0); }
+  }
+
+  /* ── HIDDEN STATES ── */
+  .hidden { display: none !important; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 900px) {
+    main { grid-template-columns: 1fr; }
+    header { padding: 1.5rem; }
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    position: relative; z-index: 1;
+    text-align: center;
+    padding: 2rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--text3);
+    border-top: 1px solid var(--border);
+  }
+
+  footer span { color: var(--accent); }
+
+  /* ── EXAMPLES ── */
+  .examples {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.75rem;
+  }
+
+  .example-chip {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.6rem;
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    color: var(--text2);
+    padding: 0.25rem 0.6rem;
+    border-radius: 2px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .example-chip:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* ── FULL-WIDTH PANEL ── */
+  .full-width { grid-column: 1 / -1; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">⚡</div>
+    <div class="logo-text">
+      <h1>DataForge</h1>
+      <p>AI · Web Scraper · Dataset Engine · v2.0</p>
+    </div>
+  </div>
+  <div class="header-badge">● SYSTEM ONLINE</div>
+</header>
+
+<main>
+
+  <!-- LEFT: Configuration Panel -->
+  <div class="panel">
+    <div class="panel-title">Configuration</div>
+
+    <div class="field">
+      <label>TOPIC / QUERY — enter any keyword, phrase, or full question</label>
+      <div class="topic-wrapper">
+        <textarea id="topic" placeholder="e.g. climate change effects on agriculture&#10;or: What is machine learning?&#10;or: blockchain technology 2024" rows="3"></textarea>
+        <span class="ai-badge">AI-PARSED</span>
+      </div>
+      <div class="topic-hint">
+        AI normalizes your input — type full sentences or questions, not just keywords.
+      </div>
+      <div class="examples">
+        <span class="example-chip" onclick="setTopic(this)">artificial intelligence in healthcare</span>
+        <span class="example-chip" onclick="setTopic(this)">What is quantum computing?</span>
+        <span class="example-chip" onclick="setTopic(this)">climate change 2024</span>
+        <span class="example-chip" onclick="setTopic(this)">cryptocurrency market trends</span>
+        <span class="example-chip" onclick="setTopic(this)">space exploration news</span>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>DATASET SIZE — controls max links crawled & output size limit</label>
+      <div class="size-grid">
+        <button class="size-btn" data-preset="small" onclick="selectPreset(this)">
+          <span class="size-label">SMALL</span>
+          ~50 links<br>
+          <span class="size-est">≤ 100 MB</span>
+        </button>
+        <button class="size-btn active" data-preset="medium" onclick="selectPreset(this)">
+          <span class="size-label">MEDIUM</span>
+          ~200 links<br>
+          <span class="size-est">≤ 2 GB</span>
+        </button>
+        <button class="size-btn" data-preset="large" onclick="selectPreset(this)">
+          <span class="size-label">LARGE</span>
+          ~500 links<br>
+          <span class="size-est">≤ 5 GB</span>
+        </button>
+        <button class="size-btn" data-preset="xl" onclick="selectPreset(this)">
+          <span class="size-label">XL</span>
+          1000 links<br>
+          <span class="size-est">≤ 10 GB</span>
+        </button>
+        <button class="size-btn" data-preset="unlimited" onclick="selectPreset(this)">
+          <span class="size-label">∞</span>
+          1000 links<br>
+          <span class="size-est">no limit</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>TOPIC CLUSTERS &nbsp;—&nbsp; <span class="cluster-val" id="cluster-display">5</span></label>
+      <input type="range" id="num-clusters" min="2" max="15" value="5"
+             oninput="document.getElementById('cluster-display').textContent = this.value"/>
+      <div class="slider-labels"><span>2</span><span>5</span><span>10</span><span>15</span></div>
+    </div>
+
+    <button class="run-btn" id="run-btn" onclick="startJob()">
+      ▶ GENERATE DATASET
+    </button>
+  </div>
+
+  <!-- RIGHT: Live Terminal -->
+  <div class="panel">
+    <div class="panel-title">
+      <span class="status-dot" id="status-dot"></span>
+      Live Pipeline Log
+    </div>
+
+    <div class="terminal">
+      <div class="terminal-bar">
+        <div class="t-dot red"></div>
+        <div class="t-dot yellow"></div>
+        <div class="t-dot green"></div>
+        <span class="terminal-label" id="terminal-label">IDLE</span>
+      </div>
+      <div class="terminal-body" id="terminal-body">
+        <div class="log-line info">DataForge v2.0 — AI Dataset Generation Engine</div>
+        <div class="log-line">Enter a topic and click GENERATE DATASET to begin.</div>
+        <div class="log-line" style="color:var(--text3)">Supports: keywords · phrases · full questions · sentences</div>
+        <div class="log-line" style="color:var(--text3)">Max scale: 1,000 links | Up to 10 GB output</div>
+        <div class="log-line"><span class="cursor"></span></div>
+      </div>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-header">
+        <span class="progress-label" id="progress-label">Ready</span>
+        <span class="progress-pct" id="progress-pct">0%</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM: Results (hidden until done) -->
+  <div class="panel full-width hidden" id="results-panel">
+    <div class="panel-title">Dataset Results</div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <span class="stat-val" id="stat-articles">—</span>
+        <span class="stat-lbl">Articles Scraped</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-val" id="stat-words">—</span>
+        <span class="stat-lbl">Total Words</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-val" id="stat-size">—</span>
+        <span class="stat-lbl">File Size</span>
+      </div>
+    </div>
+
+    <!-- Sentiment Distribution -->
+    <div style="margin-top:1.5rem">
+      <label style="font-size:0.7rem;color:var(--text3);letter-spacing:0.1em;text-transform:uppercase">Sentiment Distribution</label>
+      <div class="sentiment-bar">
+        <div class="s-pos" id="s-pos" style="flex:0"></div>
+        <div class="s-neg" id="s-neg" style="flex:0"></div>
+        <div class="s-neu" id="s-neu" style="flex:0"></div>
+      </div>
+      <div class="sentiment-labels">
+        <span class="s-lbl-pos">● Positive &nbsp;<span id="s-pos-pct">0%</span></span>
+        <span class="s-lbl-neu">● Neutral &nbsp;<span id="s-neu-pct">0%</span></span>
+        <span class="s-lbl-neg">● Negative &nbsp;<span id="s-neg-pct">0%</span></span>
+      </div>
+    </div>
+
+    <!-- Top Domains -->
+    <div style="margin-top:1.5rem">
+      <label style="font-size:0.7rem;color:var(--text3);letter-spacing:0.1em;text-transform:uppercase">Top Source Domains</label>
+      <div class="domain-list" id="domain-list"></div>
+    </div>
+
+    <!-- Download -->
+    <a class="dl-btn" id="dl-btn" href="#" onclick="downloadFile(event)">
+      ↓ DOWNLOAD CSV — CHOOSE SAVE LOCATION
+      &nbsp;&nbsp;<span class="dl-size" id="dl-size-label"></span>
+    </a>
+    <div style="margin-top:0.75rem;font-family:'Space Mono',monospace;font-size:0.6rem;color:var(--text3);text-align:center;">
+      💡 Browser will ask where to save &nbsp;·&nbsp;
+      <span style="color:var(--accent);cursor:pointer;border-bottom:1px dashed var(--accent)" onclick="showSaveTip()">not seeing a dialog?</span>
+    </div>
+    <div id="save-tip" style="display:none;margin-top:0.75rem;background:var(--bg3);border:1px solid var(--border2);border-radius:4px;padding:1rem;font-family:'Space Mono',monospace;font-size:0.65rem;color:var(--text2);line-height:1.9;">
+      <strong style="color:var(--accent)">Enable "Ask where to save" in your browser:</strong><br>
+      <strong style="color:var(--text)">Chrome / Edge:</strong> Settings → Downloads → toggle <em>"Ask where to save each file"</em><br>
+      <strong style="color:var(--text)">Firefox:</strong> Settings → Downloads → <em>"Always ask you where to save files"</em><br>
+      <strong style="color:var(--text)">Safari:</strong> Preferences → General → File download location → <em>"Ask for each download"</em>
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  DataForge &nbsp;·&nbsp; <span>AI-powered</span> web scraping &amp; dataset generation &nbsp;·&nbsp; runs locally on your machine
+</footer>
+
+<script>
+  let currentJobId = null;
+  let pollInterval = null;
+  let selectedPreset = 'medium';
+  let seenLogs = 0;
+
+  function setTopic(el) {
+    document.getElementById('topic').value = el.textContent;
+  }
+
+  function selectPreset(btn) {
+    document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    selectedPreset = btn.dataset.preset;
+  }
+
+  function getLogClass(msg) {
+    if (msg.includes('✅') || msg.includes('🎉')) return 'success';
+    if (msg.includes('❌') || msg.includes('Error') || msg.includes('error')) return 'error';
+    if (msg.includes('🚀') || msg.includes('Pipeline') || msg.includes('──')) return 'header';
+    if (msg.includes('🧠') || msg.includes('AI')) return 'accent';
+    if (msg.includes('⚠️') || msg.includes('💾') || msg.includes('📊')) return 'info';
+    return '';
+  }
+
+  function appendLog(entry) {
+    const body = document.getElementById('terminal-body');
+    // Remove cursor if present
+    const cursor = body.querySelector('.log-line:last-child .cursor');
+    if (cursor) cursor.parentElement.remove();
+
+    const div = document.createElement('div');
+    div.className = 'log-line ' + getLogClass(entry.msg);
+    div.innerHTML = `<span class="log-ts">${entry.ts}</span>${entry.msg}`;
+    body.appendChild(div);
+
+    // Re-add cursor
+    const cursorLine = document.createElement('div');
+    cursorLine.className = 'log-line';
+    cursorLine.innerHTML = '<span class="cursor"></span>';
+    body.appendChild(cursorLine);
+
+    body.scrollTop = body.scrollHeight;
+  }
+
+  async function startJob() {
+    const topic = document.getElementById('topic').value.trim();
+    if (!topic) {
+      alert('Please enter a topic or question!');
+      return;
+    }
+
+    const btn = document.getElementById('run-btn');
+    btn.disabled = true;
+    btn.textContent = '⏳ RUNNING...';
+    document.getElementById('results-panel').classList.add('hidden');
+    document.getElementById('progress-fill').style.width = '0%';
+    document.getElementById('progress-pct').textContent = '0%';
+    seenLogs = 0;
+
+    // Clear terminal
+    const body = document.getElementById('terminal-body');
+    body.innerHTML = '<div class="log-line info">▶ Initializing pipeline...</div><div class="log-line"><span class="cursor"></span></div>';
+
+    const numClusters = document.getElementById('num-clusters').value;
+
+    const res = await fetch('/api/start', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        topic,
+        size_preset: selectedPreset,
+        num_clusters: numClusters,
+        delay: 0.3,
+      })
+    });
+
+    const data = await res.json();
+    if (data.error) {
+      alert(data.error);
+      btn.disabled = false;
+      btn.textContent = '▶ GENERATE DATASET';
+      return;
+    }
+
+    currentJobId = data.job_id;
+    document.getElementById('status-dot').className = 'status-dot running';
+    document.getElementById('terminal-label').textContent = 'RUNNING · ' + data.job_id;
+
+    if (pollInterval) clearInterval(pollInterval);
+    pollInterval = setInterval(pollStatus, 1200);
+  }
+
+  async function pollStatus() {
+    if (!currentJobId) return;
+    try {
+      const res = await fetch(`/api/status/${currentJobId}`);
+      const data = await res.json();
+
+      // Append new logs
+      const newLogs = data.logs.slice(seenLogs);
+      newLogs.forEach(entry => appendLog(entry));
+      seenLogs = data.logs.length;
+
+      // Progress
+      const pct = data.progress || 0;
+      document.getElementById('progress-fill').style.width = pct + '%';
+      document.getElementById('progress-pct').textContent = pct + '%';
+      document.getElementById('progress-label').textContent =
+        data.scraped ? `${data.scraped} articles / ${data.total_links} links` : 'Discovering links...';
+
+      if (data.status === 'done') {
+        clearInterval(pollInterval);
+        document.getElementById('status-dot').className = 'status-dot done';
+        document.getElementById('terminal-label').textContent = 'COMPLETE';
+        document.getElementById('run-btn').disabled = false;
+        document.getElementById('run-btn').textContent = '▶ GENERATE DATASET';
+        showResults(data.stats, data.filename);
+      } else if (data.status === 'error') {
+        clearInterval(pollInterval);
+        document.getElementById('status-dot').className = 'status-dot error';
+        document.getElementById('terminal-label').textContent = 'ERROR';
+        document.getElementById('run-btn').disabled = false;
+        document.getElementById('run-btn').textContent = '▶ GENERATE DATASET';
+      }
+    } catch(e) {
+      console.error(e);
+    }
+  }
+
+  function showResults(stats, filename) {
+    if (!stats) return;
+    document.getElementById('results-panel').classList.remove('hidden');
+
+    document.getElementById('stat-articles').textContent = stats.articles.toLocaleString();
+    document.getElementById('stat-words').textContent = (stats.words / 1000).toFixed(1) + 'K';
+    const sizeMb = stats.size_mb;
+    document.getElementById('stat-size').textContent =
+      sizeMb >= 1000 ? (sizeMb/1024).toFixed(2)+' GB' : sizeMb.toFixed(1)+' MB';
+
+    // Sentiment bar
+    const total = stats.sentiment_pos + stats.sentiment_neg + stats.sentiment_neu;
+    const posF = total ? stats.sentiment_pos / total : 0;
+    const negF = total ? stats.sentiment_neg / total : 0;
+    const neuF = total ? stats.sentiment_neu / total : 0;
+
+    setTimeout(() => {
+      document.getElementById('s-pos').style.flex = posF;
+      document.getElementById('s-neg').style.flex = negF;
+      document.getElementById('s-neu').style.flex = neuF;
+    }, 100);
+
+    document.getElementById('s-pos-pct').textContent = Math.round(posF*100) + '%';
+    document.getElementById('s-neg-pct').textContent = Math.round(negF*100) + '%';
+    document.getElementById('s-neu-pct').textContent = Math.round(neuF*100) + '%';
+
+    // Top domains
+    const domList = document.getElementById('domain-list');
+    domList.innerHTML = '';
+    const domains = Object.entries(stats.top_domains).sort((a,b) => b[1]-a[1]);
+    const maxCount = domains[0]?.[1] || 1;
+    domains.forEach(([domain, count]) => {
+      const pct = Math.round(count / maxCount * 100);
+      domList.innerHTML += `
+        <div class="domain-row">
+          <span class="domain-name">${domain}</span>
+          <div class="domain-bar-wrap"><div class="domain-bar-fill" style="width:${pct}%"></div></div>
+          <span class="domain-count">${count}</span>
+        </div>`;
+    });
+
+    // Download link
+    document.getElementById('dl-size-label').textContent =
+      sizeMb >= 1000 ? (sizeMb/1024).toFixed(2)+' GB' : sizeMb.toFixed(1)+' MB';
+    document.getElementById('dl-btn').dataset.filename = filename;
+  }
+
+  function downloadFile(e) {
+    e.preventDefault();
+    if (!currentJobId) return;
+    const a = document.createElement('a');
+    a.href = '/api/download/' + currentJobId;
+    a.download = document.getElementById('dl-btn').dataset.filename || 'dataset.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  }
+
+  function showSaveTip() {
+    const tip = document.getElementById('save-tip');
+    tip.style.display = tip.style.display === 'none' ? 'block' : 'none';
+  }
+</script>
+</body>
+</html>
